@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b12">
+  <title>AeroDrop | Ground Control Station</title>
+  <style>
+    :root { color-scheme: dark; --bg:#070b12; --panel:#0b1220; --line:rgba(148,163,184,.16); --blue:#38bdf8; --text:#e7edf6; --muted:#94a3b8; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--bg); color:var(--text); font-family:Inter,Segoe UI,Arial,sans-serif; }
+    .shell { height:100%; display:flex; flex-direction:column; }
+    header { height:62px; flex:0 0 62px; display:flex; align-items:center; justify-content:space-between; padding:0 26px; background:rgba(9,15,25,.96); border-bottom:1px solid var(--line); }
+    .left, .right { display:flex; align-items:center; gap:18px; }
+    .back { color:var(--muted); font-size:12px; text-decoration:none; letter-spacing:.04em; }
+    .back:hover { color:white; }
+    .divider { height:22px; width:1px; background:var(--line); }
+    .brand { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:800; letter-spacing:.2em; }
+    .brand-mark { height:29px; width:29px; border-radius:9px; display:grid; place-items:center; color:#7dd3fc; border:1px solid rgba(56,189,248,.4); background:rgba(14,165,233,.1); }
+    .tag { padding:7px 11px; border:1px solid rgba(56,189,248,.25); border-radius:999px; color:#7dd3fc; font:600 10px ui-monospace,Consolas,monospace; letter-spacing:.1em; }
+    .open { color:#dbeafe; text-decoration:none; font:600 11px ui-monospace,Consolas,monospace; padding:8px 12px; border-radius:999px; background:rgba(255,255,255,.07); }
+    main { flex:1; min-height:0; position:relative; }
+    iframe { display:block; width:100%; height:100%; border:0; background:var(--bg); }
+    .startup-help { height:30px; display:flex; align-items:center; padding:0 26px; color:var(--muted); font-size:11px; background:#080e18; border-bottom:1px solid var(--line); }
+    .startup-help code { color:#7dd3fc; margin:0 5px; }
+    @media (max-width:650px) { header { padding:0 12px; } .right .open { display:none; } .back { font-size:0; } .brand { letter-spacing:.12em; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="left">
+        <a class="back" href="index.html">← Back to project</a>
+        <span class="divider"></span>
+        <div class="brand"><span class="brand-mark">A</span><span>AERODROP GCS</span></div>
+      </div>
+      <div class="right">
+        <span class="tag">LOCAL SIMULATION CONSOLE</span>
+        <a class="open" href="http://localhost:8501" target="_blank" rel="noopener">Open dashboard ↗</a>
+      </div>
+    </header>
+    <div class="startup-help">Before opening this page, start the local service: <code>streamlit run aerodrop_sim.py</code></div>
+    <main>
+      <iframe title="AeroDrop Ground Control Station" src="http://localhost:8501"></iframe>
+    </main>
+  </div>
+</body>
+</html>

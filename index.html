@@ -1,0 +1,824 @@
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AeroDrop | Autonomous Medical Logistics</title>
+
+    <meta name="theme-color" content="#080d16">
+    <meta name="description" content="AeroDrop — Vision-guided autonomous medical logistics.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        dark: '#080d16',
+                        accent: '#38bdf8',
+                        cobalt: '#1e40af'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --dark: #080d16;
+            --blue: #38bdf8;
+            --border: rgba(255,255,255,0.09);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 100px;
+        }
+
+        body {
+            margin: 0;
+            background: var(--dark);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* NAVIGATION */
+
+        .nav-link {
+            color: #cbd5e1;
+            transition: color .2s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--blue);
+        }
+
+        .launch-btn {
+            background: #f8fafc;
+            color: #080d16;
+            transition: .25s ease;
+        }
+
+        .launch-btn:hover {
+            background: #38bdf8;
+            box-shadow: 0 0 25px rgba(56,189,248,.25);
+        }
+
+        /* BRAND LOGO */
+
+        .brand-symbol {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            transition: transform .3s ease;
+        }
+
+        .brand-link:hover .brand-symbol {
+            transform: scale(1.06);
+        }
+
+        .wordmark {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .24em;
+        }
+
+        /* HERO VIDEO */
+
+        .hero {
+            position: relative;
+            height: 100svh;
+            min-height: 650px;
+            max-height: 1050px;
+            overflow: hidden;
+            background: #101b2b;
+        }
+
+        .hero-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            filter: brightness(1.08) saturate(1.08);
+        }
+
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(5,10,18,.20) 0%,
+                    rgba(5,10,18,.04) 65%,
+                    transparent 100%
+                ),
+                linear-gradient(
+                    0deg,
+                    rgba(5,10,18,.35) 0%,
+                    transparent 38%
+                );
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 105px;
+        }
+
+        .hero-title {
+            font-size: clamp(4rem, 10vw, 9rem);
+            font-weight: 900;
+            line-height: .88;
+            letter-spacing: -.075em;
+            color: #f1f5f9;
+            text-transform: uppercase;
+            text-shadow: 0 5px 35px rgba(0,0,0,.17);
+        }
+
+        .hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 13px;
+            border: 1px solid rgba(255,255,255,.25);
+            border-radius: 30px;
+            background: rgba(5,12,23,.25);
+            backdrop-filter: blur(10px);
+            font: 500 10px 'JetBrains Mono', monospace;
+            letter-spacing: .15em;
+            color: white;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--blue);
+            box-shadow: 0 0 12px var(--blue);
+        }
+
+        /* SECTIONS */
+
+        .section {
+            max-width: 1280px;
+            margin: auto;
+            padding: 85px 48px;
+            border-top: 1px solid var(--border);
+        }
+
+        .eyebrow {
+            color: var(--blue);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+        }
+
+        /* SPECIFICATIONS */
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 35px;
+        }
+
+        .spec-value {
+            font-size: clamp(20px, 3vw, 29px);
+            font-weight: 700;
+            letter-spacing: -.04em;
+            color: white;
+        }
+
+        .spec-label {
+            margin-top: 7px;
+            color: #8291a5;
+            font: 500 10px 'JetBrains Mono', monospace;
+            letter-spacing: .12em;
+        }
+
+        /* FLIGHT CORRIDOR */
+
+        .route-line {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            align-items: center;
+            position: relative;
+        }
+
+        .route-line::before {
+            content: "";
+            position: absolute;
+            top: 15px;
+            left: 12px;
+            right: 12px;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                #38bdf8,
+                #1e40af,
+                #38bdf8
+            );
+            opacity: .65;
+        }
+
+        .route-stop {
+            position: relative;
+            z-index: 1;
+            padding-right: 15px;
+        }
+
+        .route-node {
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--blue);
+            background: var(--dark);
+            border-radius: 50%;
+            margin-bottom: 26px;
+            box-shadow: 0 0 12px rgba(56,189,248,.3);
+        }
+
+        .route-stop:last-child .route-node {
+            background: var(--blue);
+        }
+
+        .route-number {
+            color: var(--blue);
+            font: 600 10px 'JetBrains Mono', monospace;
+            letter-spacing: .12em;
+        }
+
+        .route-name {
+            margin-top: 10px;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .route-detail {
+            margin-top: 7px;
+            font: 11px 'JetBrains Mono', monospace;
+            color: #8291a5;
+            line-height: 1.8;
+        }
+
+        /* SYSTEM ARCHITECTURE */
+
+        .system-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .system-item {
+            padding: 20px;
+            min-height: 115px;
+            background: linear-gradient(
+                135deg,
+                rgba(18,31,49,.75),
+                rgba(10,17,29,.75)
+            );
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: border-color .2s ease;
+        }
+
+        .system-item:hover {
+            border-color: rgba(56,189,248,.5);
+        }
+
+        .system-name {
+            font-size: 13px;
+            font-weight: 650;
+            color: #f1f5f9;
+        }
+
+        .system-tech {
+            margin-top: 12px;
+            color: var(--blue);
+            font: 10px 'JetBrains Mono', monospace;
+        }
+
+        /* FOOTER */
+
+        footer {
+            border-top: 1px solid var(--border);
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 768px) {
+            .section {
+                padding: 65px 24px;
+            }
+
+            .spec-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 30px 15px;
+            }
+
+            .system-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .hero {
+                min-height: 600px;
+            }
+
+            .hero-content {
+                padding-bottom: 90px;
+            }
+
+            .route-name {
+                font-size: 13px;
+            }
+
+            .route-detail {
+                font-size: 9px;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .brand-symbol {
+                width: 36px;
+                height: 36px;
+            }
+
+            .wordmark {
+                font-size: 12px;
+            }
+
+            .route-name {
+                font-size: 11px;
+            }
+
+            .system-item {
+                padding: 14px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *, *::before, *::after {
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header class="fixed top-0 left-0 right-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 sm:px-12 py-5">
+
+            <nav class="flex items-center justify-between">
+
+                <!-- AERODROP BRAND -->
+
+                <a href="#" class="brand-link flex items-center gap-3">
+
+                    <svg class="brand-symbol"
+                         viewBox="0 0 64 64"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg"
+                         aria-label="AeroDrop logo">
+
+                        <!-- Geometric frame -->
+                        <path d="M19 5H45L59 19V45L45 59H19L5 45V19L19 5Z"
+                              stroke="#1687D9"
+                              stroke-width="1.8"
+                              stroke-linejoin="round"/>
+
+                        <!-- Main A -->
+                        <path d="M15 49L30 15C31 12.5 33 12.5 34 15L49 49"
+                              stroke="#F1F5F9"
+                              stroke-width="4"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"/>
+
+                        <!-- A crossbar -->
+                        <path d="M23 34H41"
+                              stroke="#38BDF8"
+                              stroke-width="3"
+                              stroke-linecap="round"/>
+
+                        <!-- Orbital ring -->
+                        <ellipse cx="32" cy="32"
+                                 rx="27" ry="8"
+                                 transform="rotate(-17 32 32)"
+                                 stroke="#38BDF8"
+                                 stroke-width="1.8"/>
+
+                        <!-- Medical payload -->
+                        <rect x="27" y="43" width="10" height="9"
+                              rx="1.5"
+                              stroke="#38BDF8"
+                              stroke-width="1.5"/>
+
+                        <path d="M32 45V50M29.5 47.5H34.5"
+                              stroke="#F1F5F9"
+                              stroke-width="1.3"
+                              stroke-linecap="round"/>
+
+                    </svg>
+
+                    <span class="wordmark">AERODROP</span>
+                </a>
+
+                <!-- NAVIGATION -->
+
+                <div class="hidden md:flex items-center gap-9
+                            text-[10px] font-mono uppercase tracking-[.18em]">
+
+                    <a href="#corridor" class="nav-link">Corridor</a>
+                    <a href="#system" class="nav-link">System</a>
+
+                </div>
+
+                <!-- LAUNCH -->
+
+                <a href="http://127.0.0.1:8501"
+                   class="launch-btn inline-flex items-center gap-3
+                          px-6 py-3 rounded-full
+                          text-[11px] font-mono font-bold uppercase
+                          tracking-wider">
+
+                    LAUNCH
+
+                    <svg width="14" height="14"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M7 17L17 7"/>
+                        <path d="M7 7H17V17"/>
+
+                    </svg>
+                </a>
+
+            </nav>
+        </div>
+    </header>
+
+
+    <!-- HERO -->
+
+    <section class="hero">
+
+        <video
+            class="hero-video"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto">
+
+            <source src="hero.mp4" type="video/mp4">
+
+        </video>
+
+        <div class="hero-overlay"></div>
+
+        <div class="max-w-7xl mx-auto px-6 sm:px-12 hero-content">
+
+            <div>
+
+                <div class="hero-tag mb-6">
+
+                    <span class="status-dot"></span>
+
+                    VISION-GUIDED DELIVERY
+
+                </div>
+
+                <h1 class="hero-title">
+                    AERODROP
+                </h1>
+
+            </div>
+
+        </div>
+
+        <!-- Scroll cue -->
+
+        <a href="#specs"
+           class="absolute bottom-8 right-8 sm:right-14
+                  z-10 flex items-center gap-3
+                  text-[9px] font-mono tracking-[.15em]
+                  uppercase text-slate-300 hover:text-white">
+
+            EXPLORE
+
+            <span class="w-9 h-px bg-slate-400"></span>
+
+            <span class="text-accent text-base">↓</span>
+
+        </a>
+
+    </section>
+
+
+    <!-- SECTION 02 : SPECIFICATIONS -->
+
+    <section id="specs" class="section">
+
+        <div class="spec-grid">
+
+            <div>
+                <div class="spec-value">9.9 km</div>
+                <div class="spec-label">FLIGHT CORRIDOR</div>
+            </div>
+
+            <div>
+                <div class="spec-value">65 m</div>
+                <div class="spec-label">CRUISE ALTITUDE</div>
+            </div>
+
+            <div>
+                <div class="spec-value">YOLO26</div>
+                <div class="spec-label">VISION ENGINE</div>
+            </div>
+
+            <div>
+                <div class="spec-value">5 FRAMES</div>
+                <div class="spec-label">LOCK VALIDATION</div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SECTION 03 : FLIGHT CORRIDOR -->
+
+    <section id="corridor" class="section">
+
+        <div class="mb-14">
+
+            <div class="eyebrow mb-3">
+                MISSION CORRIDOR
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl
+                       font-bold tracking-tight text-white">
+
+                North Bengaluru
+
+            </h2>
+
+        </div>
+
+        <div class="route-line">
+
+            <!-- ORIGIN -->
+
+            <div class="route-stop">
+
+                <div class="route-node"></div>
+
+                <div class="route-number">
+                    01 / ORIGIN
+                </div>
+
+                <div class="route-name">
+                    Yelahanka
+                </div>
+
+                <div class="route-detail">
+                    NES Bus Stand<br>
+                    13.0977° N<br>
+                    77.5915° E
+                </div>
+
+            </div>
+
+            <!-- TRANSIT -->
+
+            <div class="route-stop">
+
+                <div class="route-node"></div>
+
+                <div class="route-number">
+                    02 / TRANSIT
+                </div>
+
+                <div class="route-name">
+                    GPS Corridor
+                </div>
+
+                <div class="route-detail">
+                    9.9 km<br>
+                    58 km/h<br>
+                    65 m AGL
+                </div>
+
+            </div>
+
+            <!-- DESTINATION -->
+
+            <div class="route-stop">
+
+                <div class="route-node"></div>
+
+                <div class="route-number">
+                    03 / DESTINATION
+                </div>
+
+                <div class="route-name">
+                    Presidency
+                </div>
+
+                <div class="route-detail">
+                    Rajanakunte<br>
+                    13.1682° N<br>
+                    77.5354° E
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SECTION 04 : SYSTEM -->
+
+    <section id="system" class="section">
+
+        <div class="mb-10">
+
+            <div class="eyebrow mb-3">
+                TECHNICAL ARCHITECTURE
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl
+                       font-bold tracking-tight text-white">
+
+                System Overview
+
+            </h2>
+
+        </div>
+
+        <div class="system-grid">
+
+            <div class="system-item">
+
+                <div class="system-name">
+                    Perception
+                </div>
+
+                <div class="system-tech">
+                    YOLO26n
+                </div>
+
+            </div>
+
+            <div class="system-item">
+
+                <div class="system-name">
+                    Edge Runtime
+                </div>
+
+                <div class="system-tech">
+                    ONNX / CUDA
+                </div>
+
+            </div>
+
+            <div class="system-item">
+
+                <div class="system-name">
+                    Guidance
+                </div>
+
+                <div class="system-tech">
+                    Optical HUD / FSM
+                </div>
+
+            </div>
+
+            <div class="system-item">
+
+                <div class="system-name">
+                    Flight Audit
+                </div>
+
+                <div class="system-tech">
+                    SQLite Blackbox
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="mt-12">
+
+            <a href="http://127.0.0.1:8501"
+               class="inline-flex items-center gap-3
+                      text-[11px] font-mono tracking-wider
+                      uppercase text-white
+                      border-b border-sky-400 pb-2
+                      hover:text-sky-400 transition-colors">
+
+                OPEN GROUND CONTROL STATION
+
+                <span class="text-sky-400">↗</span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer id="audit" class="py-8">
+
+        <div class="max-w-7xl mx-auto px-6 sm:px-12">
+
+            <div class="flex flex-col sm:flex-row
+                        items-center justify-between gap-5">
+
+                <a href="#"
+                   class="brand-link flex items-center gap-3">
+
+                    <svg width="28" height="28"
+                         viewBox="0 0 64 64"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
+
+                        <path d="M19 5H45L59 19V45L45 59H19L5 45V19L19 5Z"
+                              stroke="#1687D9"
+                              stroke-width="2"/>
+
+                        <path d="M15 49L30 15C31 12.5 33 12.5 34 15L49 49"
+                              stroke="#F1F5F9"
+                              stroke-width="4"
+                              stroke-linecap="round"/>
+
+                        <path d="M23 34H41"
+                              stroke="#38BDF8"
+                              stroke-width="3"/>
+
+                        <ellipse cx="32" cy="32"
+                                 rx="27" ry="8"
+                                 transform="rotate(-17 32 32)"
+                                 stroke="#38BDF8"
+                                 stroke-width="1.8"/>
+
+                    </svg>
+
+                    <span class="wordmark text-xs">
+                        AERODROP
+                    </span>
+
+                </a>
+
+                <div class="text-[10px] font-mono
+                            tracking-wider text-slate-500">
+
+                    BENGALURU, INDIA · 2026
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+</html>
