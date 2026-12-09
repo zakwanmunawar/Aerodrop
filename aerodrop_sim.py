@@ -1,3 +1,4 @@
+# aerodrop_sim.py
 
 from __future__ import annotations
 
@@ -589,7 +590,7 @@ def preprocess(frame):
 # Expected output: (1, 5, 8400)
 # ============================================================
 
-def postprocess(raw_output, geometry):
+def postprocess(raw_output, geometry, conf_threshold=CONFIDENCE):
 
     predictions = np.squeeze(
         np.asarray(raw_output)
@@ -614,7 +615,7 @@ def postprocess(raw_output, geometry):
     valid = (
         np.isfinite(boxes).all(axis=1)
         & np.isfinite(scores)
-        & (scores >= CONFIDENCE)
+        & (scores >= conf_threshold)
     )
 
     boxes = boxes[valid]
@@ -690,7 +691,7 @@ def postprocess(raw_output, geometry):
     indices = cv2.dnn.NMSBoxes(
         nms_boxes,
         nms_scores,
-        CONFIDENCE,
+        conf_threshold,
         NMS_THRESHOLD
     )
 
@@ -720,7 +721,7 @@ def postprocess(raw_output, geometry):
 # INFERENCE
 # ============================================================
 
-def run_inference(frame, session, input_name):
+def run_inference(frame, session, input_name, conf_threshold=CONFIDENCE):
 
     start = time.perf_counter()
 
@@ -733,7 +734,8 @@ def run_inference(frame, session, input_name):
 
     detections = postprocess(
         output,
-        geometry
+        geometry,
+        conf_threshold=conf_threshold
     )
 
     latency = (
@@ -741,6 +743,30 @@ def run_inference(frame, session, input_name):
     ) * 1000
 
     return detections, latency
+
+
+# ============================================================
+# LIVE WEBCAM HELPER
+# ============================================================
+
+def open_webcam(camera_index: int):
+
+    # Prefer DirectShow on Windows for faster camera startup
+    if os.name == "nt":
+        cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
+    else:
+        cap = cv2.VideoCapture(camera_index)
+
+    if not cap.isOpened():
+        cap.release()
+        cap = cv2.VideoCapture(camera_index)
+
+    if cap.isOpened():
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
+    return cap
 
 
 # ============================================================
@@ -1243,9 +1269,10 @@ if session is None:
 # MAIN TABS
 # ============================================================
 
-mission_tab, vision_tab, blackbox_tab = st.tabs([
+mission_tab, vision_tab, live_tab, blackbox_tab = st.tabs([
     "MISSION",
     "VISION",
+    "LIVE",
     "BLACKBOX"
 ])
 
@@ -1645,6 +1672,200 @@ with vision_tab:
             st.caption(
                 "Video replay only · No physical release."
             )
+
+
+# ============================================================
+# LIVE WEBCAM TAB
+# ============================================================
+
+with live_tab:
+
+    st.markdown("### Live optical guidance (Webcam)")
+
+    c1, c2, c3, c4 = st.columns([1, 1.5, 1, 1])
+
+    with c1:
+        camera_index = st.selectbox(
+            "CAMERA INDEX",
+            options=[0, 1, 2],
+            index=0,
+            key="live_cam_idx"
+        )
+
+    with c2:
+        live_conf = st.slider(
+            "CONFIDENCE THRESHOLD",
+            min_value=0.20,
+            max_value=0.90,
+            value=CONFIDENCE,
+            step=0.05,
+            key="live_conf_slider"
+        )
+
+    with c3:
+        mirror_cam = st.checkbox(
+            "Mirror preview",
+            value=False,
+            key="live_mirror"
+        )
+
+    with c4:
+        log_live_db = st.checkbox(
+            "Log to Blackbox",
+            value=True,
+            key="live_log_db"
+        )
+
+    run_live = st.toggle(
+        "START LIVE CAMERA",
+        value=False,
+        key="live_run_toggle"
+    )
+
+    st.caption(
+        "Show marker.png on your phone screen in front of the webcam "
+        "(keep phone brightness around 50–65% to avoid glare)."
+    )
+
+    if run_live:
+
+        cap = open_webcam(int(camera_index))
+
+        if not cap.isOpened():
+
+            st.error(
+                f"Unable to open webcam index {camera_index}. "
+                "Close any other app using the camera or try Camera Index 1."
+            )
+
+        else:
+
+            conn = db_connect() if log_live_db else None
+
+            live_image_holder = st.empty()
+            live_status_holder = st.empty()
+
+            m_cols = st.columns(5)
+
+            live_det_metric = m_cols[0].empty()
+            live_err_metric = m_cols[1].empty()
+            live_fsm_metric = m_cols[2].empty()
+            live_lat_metric = m_cols[3].empty()
+            live_fps_metric = m_cols[4].empty()
+
+            lock = 0
+            frame_no = 0
+            fps_start = time.perf_counter()
+
+            try:
+
+                while True:
+
+                    ok, raw_frame = cap.read()
+
+                    if not ok:
+                        st.warning("Camera frame read failed. Stopping live feed.")
+                        break
+
+                    frame_no += 1
+
+                    if mirror_cam:
+                        raw_frame = cv2.flip(raw_frame, 1)
+
+                    frame = normalize_frame(raw_frame)
+
+                    detections, latency = run_inference(
+                        frame,
+                        session,
+                        input_name,
+                        conf_threshold=live_conf
+                    )
+
+                    annotated, error, best = draw_hud(
+                        frame,
+                        detections
+                    )
+
+                    previous_lock = lock
+
+                    lock = update_fsm(
+                        lock,
+                        error,
+                        enabled=True
+                    )
+
+                    live_locked_now = (lock == LOCK_FRAMES)
+
+                    badge_color = (70, 220, 140) if live_locked_now else (56, 189, 248)
+                    cv2.putText(
+                        annotated,
+                        f"LIVE | FSM {lock}/{LOCK_FRAMES}",
+                        (WIDTH - 175, 24),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.55,
+                        badge_color,
+                        2,
+                        cv2.LINE_AA
+                    )
+
+                    live_image_holder.image(
+                        cv2.cvtColor(
+                            annotated,
+                            cv2.COLOR_BGR2RGB
+                        ),
+                        width="stretch"
+                    )
+
+                    elapsed = max(time.perf_counter() - fps_start, 0.001)
+                    live_fps = frame_no / elapsed
+
+                    live_det_metric.metric("DETECTION", "YES" if best else "NO")
+                    live_err_metric.metric(
+                        "PIXEL ERROR",
+                        f"{error:.1f} px" if error is not None else "--"
+                    )
+                    live_fsm_metric.metric("FSM LOCK", f"{lock}/{LOCK_FRAMES}")
+                    live_lat_metric.metric("PIPELINE", f"{latency:.1f} ms")
+                    live_fps_metric.metric("LIVE FPS", f"{live_fps:.1f}")
+
+                    if live_locked_now:
+                        live_status_holder.success(
+                            "5/5 LOCK · LIVE ALIGNMENT VERIFIED (NO PHYSICAL RELEASE)"
+                        )
+                    elif best is not None and error is not None and error > LOCK_RADIUS:
+                        live_status_holder.warning(
+                            f"MARKER DETECTED OFF-CENTER ({error:.1f} px > {LOCK_RADIUS} px) · FSM RESET TO 0/5"
+                        )
+                    elif best is not None:
+                        live_status_holder.info(
+                            f"ALIGNING · {lock}/{LOCK_FRAMES} CONSECUTIVE CENTERED FRAMES"
+                        )
+                    else:
+                        live_status_holder.info(
+                            "SEARCHING FOR LANDING MARKER..."
+                        )
+
+                    if conn is not None and (
+                        frame_no == 1
+                        or previous_lock != lock
+                        or frame_no % 30 == 0
+                    ):
+                        log_event(
+                            conn,
+                            "LIVE_WEBCAM_FEED",
+                            lock=lock,
+                            status=(
+                                "LIVE_LOCK_ACTIVE"
+                                if live_locked_now
+                                else "LIVE_TRACKING"
+                            )
+                        )
+
+            finally:
+
+                cap.release()
+                if conn is not None:
+                    conn.close()
 
 
 # ============================================================
